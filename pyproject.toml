@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sign-aug"
+version = "0.1.0"
+description = "Data generation and augmentation pipeline for sign language recognition thesis prep"
+authors = [{ name = "Vaasu Changotra" }]
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

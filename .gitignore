@@ -1,1 +1,24 @@
-*.md
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editor & OS artifacts
+.DS_Store
+.vscode/
+.idea/
+
+# Blender backup files and crash logs
+*.blend1
+*.blend2
+*.crash.txt
+/textures
+
+# Pipeline output datasets & temporary test renders
+out/
+scratch/
