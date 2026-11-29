@@ -82,10 +82,10 @@ def sample_parameters(
     Returns:
         Sample dataclass instance with all physical parameters.
     """
-    # 1. Camera orbit around avatar: azimuth angle, distance, elevation
-    cam_angle_rad = round(rng.uniform(-0.6, 0.6), 4)
-    cam_distance = round(rng.uniform(7.0, 9.2), 4)
-    cam_height = round(rng.uniform(1.2, 2.5), 4)
+    # 1. Camera orbit around avatar: wide azimuth angle (+-80 deg), distance, elevation
+    cam_angle_rad = round(rng.uniform(-1.4, 1.4), 4)
+    cam_distance = round(rng.uniform(5.5, 9.5), 4)
+    cam_height = round(rng.uniform(1.0, 3.2), 4)
 
     # Convert cylindrical coords to Cartesian (assuming avatar centered at origin)
     cam_x = round(cam_distance * math.sin(cam_angle_rad), 4)
@@ -107,7 +107,7 @@ def sample_parameters(
 
     # 4. Morphology and Kinematics
     avatar_scale = round(rng.uniform(0.85, 1.15), 3)
-    speed = round(rng.uniform(0.75, 1.35), 3)
+    speed = round(rng.uniform(0.75, 1.15), 3)
 
     video_file = f"sample_{sample_id:04d}.mp4"
 

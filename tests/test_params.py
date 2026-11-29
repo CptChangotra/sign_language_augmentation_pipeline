@@ -27,12 +27,12 @@ class TestParams(unittest.TestCase):
             self.assertEqual(sample.video_file, f"sample_{i:04d}.mp4")
 
             # Camera bounds
-            self.assertGreaterEqual(sample.cam_angle_rad, -0.6)
-            self.assertLessEqual(sample.cam_angle_rad, 0.6)
-            self.assertGreaterEqual(sample.cam_distance, 7.0)
-            self.assertLessEqual(sample.cam_distance, 9.2)
-            self.assertGreaterEqual(sample.cam_height, 1.2)
-            self.assertLessEqual(sample.cam_height, 2.5)
+            self.assertGreaterEqual(sample.cam_angle_rad, -1.4)
+            self.assertLessEqual(sample.cam_angle_rad, 1.4)
+            self.assertGreaterEqual(sample.cam_distance, 5.5)
+            self.assertLessEqual(sample.cam_distance, 9.5)
+            self.assertGreaterEqual(sample.cam_height, 1.0)
+            self.assertLessEqual(sample.cam_height, 3.2)
 
             # Check geometry conversion
             expected_x = round(sample.cam_distance * math.sin(sample.cam_angle_rad), 4)
@@ -50,7 +50,7 @@ class TestParams(unittest.TestCase):
             self.assertGreaterEqual(sample.avatar_scale, 0.85)
             self.assertLessEqual(sample.avatar_scale, 1.15)
             self.assertGreaterEqual(sample.speed, 0.75)
-            self.assertLessEqual(sample.speed, 1.35)
+            self.assertLessEqual(sample.speed, 1.15)
 
     def test_reproducibility_same_seed(self):
         """Verify identical seed generates strictly identical sample parameters."""

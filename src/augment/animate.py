@@ -35,22 +35,22 @@ def build_armature(scene: bpy.types.Scene) -> bpy.types.Object:
     bpy.ops.object.mode_set(mode="EDIT")                            # hit tab, switched to edit mode
     eb = arm_data.edit_bones                                        # eb is an alias. time and sanity saver. one dot rule in SE-Lab
 
-    # Bone 1: upper arm (length 1.0)                                # creating the bones now
+    # Bone 1: upper arm (parallel to floor, extending out from right shoulder)
     upper = eb.new("upper")
-    upper.head = (0.0, 0.0, 0.0)
-    upper.tail = (0.0, 0.0, 1.0)
+    upper.head = (-0.06, 0.0, 1.25)
+    upper.tail = (0.45, 0.0, 1.25)
 
-    # Bone 2: forearm (length 1.0)
+    # Bone 2: forearm (vertical from elbow)
     fore = eb.new("fore")
-    fore.head = (0.0, 0.0, 1.0)
-    fore.tail = (0.0, 0.0, 2.0)
+    fore.head = (0.45, 0.0, 1.25)
+    fore.tail = (0.45, 0.0, 1.75)
     fore.parent = upper
     fore.use_connect = True
 
-    # Bone 3: hand (length 0.45)
+    # Bone 3: hand
     hand = eb.new("hand")
-    hand.head = (0.0, 0.0, 2.0)
-    hand.tail = (0.0, 0.0, 2.45)
+    hand.head = (0.45, 0.0, 1.75)
+    hand.tail = (0.45, 0.0, 2.05)
     hand.parent = fore
     hand.use_connect = True
 
@@ -81,12 +81,14 @@ def build_skin_mesh(scene: bpy.types.Scene, arm_obj: bpy.types.Object) -> list[b
 
     for bone in arm_obj.data.bones:
         mid = (bone.head_local + bone.tail_local) / 2.0                     # mid-point for bone
+        rot = (bone.tail_local - bone.head_local).to_track_quat("Z", "Y").to_euler()
         radius = 0.09 if bone.name != "hand" else 0.07
 
         bpy.ops.mesh.primitive_cylinder_add(                                # shift + A, finally
             radius=radius,
             depth=bone.length,
             location=mid,
+            rotation=rot,
         )
         seg = bpy.context.active_object
         seg.name = f"skin_{bone.name}"
@@ -109,6 +111,26 @@ def build_skin_mesh(scene: bpy.types.Scene, arm_obj: bpy.types.Object) -> list[b
 
         skin_objects.append(seg)
 
+    # Static torso + head standing on floor (z=0) with right shoulder touching upper arm (x=0, z=1.25)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(-0.30, 0.0, 0.70))
+    torso = bpy.context.active_object
+    torso.name = "body_torso"
+    torso.scale = (0.48, 0.26, 1.40)
+    torso.parent = arm_obj
+    mat_torso = bpy.data.materials.new("mat_torso")
+    mat_torso.diffuse_color = palette["upper"]
+    torso.data.materials.append(mat_torso)
+    skin_objects.append(torso)
+
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.20, location=(-0.30, 0.0, 1.65))
+    head = bpy.context.active_object
+    head.name = "body_head"
+    head.parent = arm_obj
+    mat_head = bpy.data.materials.new("mat_head")
+    mat_head.diffuse_color = palette["hand"]
+    head.data.materials.append(mat_head)
+    skin_objects.append(head)
+
     return skin_objects
 
 
@@ -117,7 +139,7 @@ def apply_wave_animation(                                                       
     scene: bpy.types.Scene,
     speed: float = 1.0,
     base_frames: int = 60,
-    amplitude_deg: float = 55.0,
+    amplitude_deg: float = 25.0,
 ) -> Tuple[int, int]:
     """Apply a sign language waving gesture with speed scaling.
 
@@ -143,27 +165,25 @@ def apply_wave_animation(                                                       
     pb_hand = arm_obj.pose.bones["hand"]                                        # R
     pb_hand.rotation_mode = "XYZ"
 
+    f_q1 = total_frames // 4
     f_mid = total_frames // 2                                                   # half-way through the clip
+    f_q3 = (3 * total_frames) // 4
 
-    # Forearm sweep
-    pb_fore.rotation_euler = (math.radians(0), 0, 0)                            # initial radians
-    pb_fore.keyframe_insert(data_path="rotation_euler", frame=1)                # more like keyframes in premier pro timelines
+    # Symmetric two-way wave: center -> +amp -> center -> -amp -> center
+    wave_keys = [
+        (1, 0.0),
+        (f_q1, amplitude_deg),
+        (f_mid, 0.0),
+        (f_q3, -amplitude_deg),
+        (total_frames, 0.0),
+    ]
 
-    pb_fore.rotation_euler = (math.radians(amplitude_deg), 0, 0)                # radians at half way point
-    pb_fore.keyframe_insert(data_path="rotation_euler", frame=f_mid)
+    for frame, deg in wave_keys:
+        pb_fore.rotation_euler = (0, 0, math.radians(deg))
+        pb_fore.keyframe_insert(data_path="rotation_euler", frame=frame)
 
-    pb_fore.rotation_euler = (math.radians(0), 0, 0)                            # radians at the end
-    pb_fore.keyframe_insert(data_path="rotation_euler", frame=total_frames)
-
-    # Wrist subtle counter-wave
-    pb_hand.rotation_euler = (0, 0, 0)                                          
-    pb_hand.keyframe_insert(data_path="rotation_euler", frame=1)
-
-    pb_hand.rotation_euler = (math.radians(amplitude_deg * 0.35), 0, 0)         # waving motion for hand
-    pb_hand.keyframe_insert(data_path="rotation_euler", frame=f_mid)
-
-    pb_hand.rotation_euler = (0, 0, 0)
-    pb_hand.keyframe_insert(data_path="rotation_euler", frame=total_frames)
+        pb_hand.rotation_euler = (0, 0, math.radians(deg * 0.5))
+        pb_hand.keyframe_insert(data_path="rotation_euler", frame=frame)
 
     return (1, total_frames)                                                    # bounds defined for the renderer
 
@@ -218,7 +238,7 @@ def apply_ik_reach_animation(                                                   
     arm_obj: bpy.types.Object,
     scene: bpy.types.Scene,
     speed: float = 1.0,
-    base_frames: int = 48,
+    base_frames: int = 72,
 ) -> Tuple[int, int]:
     """Animate using an IK target and bake into bone keyframes (Section 10 MMS mechanism).
 
@@ -242,28 +262,39 @@ def apply_ik_reach_animation(                                                   
     scene.frame_start = 1
     scene.frame_end = total_frames
 
-    # 1. Create target empty
+    f_q1 = total_frames // 4
+    f_mid = total_frames // 2
+    f_q3 = (3 * total_frames) // 4
+
+    # FK for the upper arm, so it stays stiff
+    pb_upper = arm_obj.pose.bones["upper"]
+    pb_upper.rotation_mode = "XYZ"
+    for frame, deg in [(1, 0.0), (f_q1, 8.0), (f_mid, 0.0), (f_q3, -8.0), (total_frames, 0.0)]:
+        pb_upper.rotation_euler = (math.radians(deg), 0, 0)
+        pb_upper.keyframe_insert(data_path="rotation_euler", frame=frame)
+
+    # IK target for the wrist rotation
     target = bpy.data.objects.new("IK_Target", None)                                            # target empty template to define IK
     target.empty_display_type = "SPHERE"
     scene.collection.objects.link(target)
 
-    f_mid = total_frames // 2
+    # Keyframes for wrist rotation (straight in X-Z plane, y=0.0)
+    wrist_arc = [
+        (1, (0.45, 0.0, 1.75)),
+        (f_q1, (0.65, 0.0, 1.71)),
+        (f_mid, (0.45, 0.0, 1.75)),
+        (f_q3, (0.25, 0.0, 1.71)),
+        (total_frames, (0.45, 0.0, 1.75)),
+    ]
+    for frame, loc in wrist_arc:
+        target.location = loc
+        target.keyframe_insert(data_path="location", frame=frame)
 
-    # 2. Keyframe target trajectory (reaching forward and upward)
-    target.location = (0.0, -0.2, 2.0)
-    target.keyframe_insert(data_path="location", frame=1)
-
-    target.location = (0.6, -0.7, 1.4)
-    target.keyframe_insert(data_path="location", frame=f_mid)
-
-    target.location = (0.0, -0.2, 2.0)
-    target.keyframe_insert(data_path="location", frame=total_frames)
-
-    # 3. Add IK constraint on 'hand' bone
-    pb_hand = arm_obj.pose.bones["hand"]                                                        
-    ik_constraint = pb_hand.constraints.new("IK")                                               # create new IK constraint
-    ik_constraint.target = target                                                               # set target template on hand (not applied yet)
-    ik_constraint.chain_count = 3
+    # 4. Add IK constraint on 'fore' (tail = wrist), chain_count=1 so upper stays FK
+    pb_fore = arm_obj.pose.bones["fore"]
+    ik_constraint = pb_fore.constraints.new("IK")                                               # create new IK constraint
+    ik_constraint.target = target                                                               # set target template on wrist (not applied yet)
+    ik_constraint.chain_count = 1
 
     # 4. Bake constraint into bone keyframes (tested for Blender 5.x)
     bpy.context.view_layer.objects.active = arm_obj
