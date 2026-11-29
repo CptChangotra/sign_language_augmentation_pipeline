@@ -24,18 +24,18 @@ def build_armature(scene: bpy.types.Scene) -> bpy.types.Object:
     Returns:
         Armature bpy.types.Object.
     """
-    arm_data = bpy.data.armatures.new("SignArmData")
+    arm_data = bpy.data.armatures.new("SignArmData")                # skeleton to build on
     arm_obj = bpy.data.objects.new("SignArm", arm_data)
-    scene.collection.objects.link(arm_obj)
+    scene.collection.objects.link(arm_obj)                          # now added to scene
 
-    bpy.context.view_layer.objects.active = arm_obj
-    arm_obj.select_set(True)
+    bpy.context.view_layer.objects.active = arm_obj                 # clicked on it
+    arm_obj.select_set(True)                                        # selected -- you can have multiple selected (shift + click) but only one active at a time.
 
     # 1. Edit Mode: construct bone hierarchy
-    bpy.ops.object.mode_set(mode="EDIT")
-    eb = arm_data.edit_bones
+    bpy.ops.object.mode_set(mode="EDIT")                            # hit tab, switched to edit mode
+    eb = arm_data.edit_bones                                        # eb is an alias. time and sanity saver. one dot rule in SE-Lab
 
-    # Bone 1: upper arm (length 1.0)
+    # Bone 1: upper arm (length 1.0)                                # creating the bones now
     upper = eb.new("upper")
     upper.head = (0.0, 0.0, 0.0)
     upper.tail = (0.0, 0.0, 1.0)
@@ -80,10 +80,10 @@ def build_skin_mesh(scene: bpy.types.Scene, arm_obj: bpy.types.Object) -> list[b
     }
 
     for bone in arm_obj.data.bones:
-        mid = (bone.head_local + bone.tail_local) / 2.0
+        mid = (bone.head_local + bone.tail_local) / 2.0                     # mid-point for bone
         radius = 0.09 if bone.name != "hand" else 0.07
 
-        bpy.ops.mesh.primitive_cylinder_add(
+        bpy.ops.mesh.primitive_cylinder_add(                                # shift + A, finally
             radius=radius,
             depth=bone.length,
             location=mid,
@@ -96,8 +96,8 @@ def build_skin_mesh(scene: bpy.types.Scene, arm_obj: bpy.types.Object) -> list[b
         vg.add([v.index for v in seg.data.vertices], 1.0, "REPLACE")
 
         # 2. Armature modifier to deform mesh according to bone poses
-        mod = seg.modifiers.new("ArmatureDeform", "ARMATURE")
-        mod.object = arm_obj
+        mod = seg.modifiers.new("ArmatureDeform", "ARMATURE")               # modifier defined
+        mod.object = arm_obj                                                # assigned to arm_obj, not applied yet
 
         # 3. Hierarchy parenting to follow armature transforms
         seg.parent = arm_obj
@@ -112,7 +112,7 @@ def build_skin_mesh(scene: bpy.types.Scene, arm_obj: bpy.types.Object) -> list[b
     return skin_objects
 
 
-def apply_wave_animation(
+def apply_wave_animation(                                                       # FK: micro-managing
     arm_obj: bpy.types.Object,
     scene: bpy.types.Scene,
     speed: float = 1.0,
@@ -137,35 +137,35 @@ def apply_wave_animation(
 
     # Forearm rotation
     pb_fore = arm_obj.pose.bones["fore"]
-    pb_fore.rotation_mode = "XYZ"
+    pb_fore.rotation_mode = "XYZ"                                               # R
 
     # Hand wrist rotation for natural gesture
-    pb_hand = arm_obj.pose.bones["hand"]
+    pb_hand = arm_obj.pose.bones["hand"]                                        # R
     pb_hand.rotation_mode = "XYZ"
 
-    f_mid = total_frames // 2
+    f_mid = total_frames // 2                                                   # half-way through the clip
 
     # Forearm sweep
-    pb_fore.rotation_euler = (math.radians(0), 0, 0)
-    pb_fore.keyframe_insert(data_path="rotation_euler", frame=1)
+    pb_fore.rotation_euler = (math.radians(0), 0, 0)                            # initial radians
+    pb_fore.keyframe_insert(data_path="rotation_euler", frame=1)                # more like keyframes in premier pro timelines
 
-    pb_fore.rotation_euler = (math.radians(amplitude_deg), 0, 0)
+    pb_fore.rotation_euler = (math.radians(amplitude_deg), 0, 0)                # radians at half way point
     pb_fore.keyframe_insert(data_path="rotation_euler", frame=f_mid)
 
-    pb_fore.rotation_euler = (math.radians(0), 0, 0)
+    pb_fore.rotation_euler = (math.radians(0), 0, 0)                            # radians at the end
     pb_fore.keyframe_insert(data_path="rotation_euler", frame=total_frames)
 
     # Wrist subtle counter-wave
-    pb_hand.rotation_euler = (0, 0, 0)
+    pb_hand.rotation_euler = (0, 0, 0)                                          
     pb_hand.keyframe_insert(data_path="rotation_euler", frame=1)
 
-    pb_hand.rotation_euler = (math.radians(amplitude_deg * 0.35), 0, 0)
+    pb_hand.rotation_euler = (math.radians(amplitude_deg * 0.35), 0, 0)         # waving motion for hand
     pb_hand.keyframe_insert(data_path="rotation_euler", frame=f_mid)
 
     pb_hand.rotation_euler = (0, 0, 0)
     pb_hand.keyframe_insert(data_path="rotation_euler", frame=total_frames)
 
-    return (1, total_frames)
+    return (1, total_frames)                                                    # bounds defined for the renderer
 
 
 def apply_json_animation(
@@ -186,12 +186,12 @@ def apply_json_animation(
         Tuple of (frame_start, frame_end).
     """
     keyframes = pose_data["keyframes"]
-    scaled_frames = []
+    scaled_frames = []                                                                              # scaled_frames[keyframe] = (frame_number, rotation data)
 
     for kf in keyframes:
         nominal_f = kf["frame"]
         # Rescale frame index
-        scaled_f = max(1, int(round(1 + (nominal_f - 1) / speed)))
+        scaled_f = max(1, int(round(1 + (nominal_f - 1) / speed)))                                  # adjust frames to given speed
         scaled_frames.append((scaled_f, kf["bones"]))
 
     # Sort by frame index
@@ -206,7 +206,7 @@ def apply_json_animation(
     for f, bones_dict in scaled_frames:
         for bone_name, angles in bones_dict.items():
             if bone_name in arm_obj.pose.bones:
-                pb = arm_obj.pose.bones[bone_name]
+                pb = arm_obj.pose.bones[bone_name]                                                  # 1 dot rule, get this bone and apply R
                 pb.rotation_mode = "XYZ"
                 pb.rotation_euler = (float(angles[0]), float(angles[1]), float(angles[2]))
                 pb.keyframe_insert(data_path="rotation_euler", frame=f)
@@ -214,7 +214,7 @@ def apply_json_animation(
     return (f_start, f_end)
 
 
-def apply_ik_reach_animation(
+def apply_ik_reach_animation(                                                                       # IK: locations set, blender decides
     arm_obj: bpy.types.Object,
     scene: bpy.types.Scene,
     speed: float = 1.0,
@@ -243,7 +243,7 @@ def apply_ik_reach_animation(
     scene.frame_end = total_frames
 
     # 1. Create target empty
-    target = bpy.data.objects.new("IK_Target", None)
+    target = bpy.data.objects.new("IK_Target", None)                                            # target empty template to define IK
     target.empty_display_type = "SPHERE"
     scene.collection.objects.link(target)
 
@@ -260,20 +260,20 @@ def apply_ik_reach_animation(
     target.keyframe_insert(data_path="location", frame=total_frames)
 
     # 3. Add IK constraint on 'hand' bone
-    pb_hand = arm_obj.pose.bones["hand"]
-    ik_constraint = pb_hand.constraints.new("IK")
-    ik_constraint.target = target
+    pb_hand = arm_obj.pose.bones["hand"]                                                        
+    ik_constraint = pb_hand.constraints.new("IK")                                               # create new IK constraint
+    ik_constraint.target = target                                                               # set target template on hand (not applied yet)
     ik_constraint.chain_count = 3
 
     # 4. Bake constraint into bone keyframes (tested for Blender 5.x)
     bpy.context.view_layer.objects.active = arm_obj
-    bpy.ops.object.mode_set(mode="POSE")
-    bpy.ops.nla.bake(
+    bpy.ops.object.mode_set(mode="POSE")                                                        # switch to pose mode
+    bpy.ops.nla.bake(                                                                           # let blender do it now
         frame_start=1,
         frame_end=total_frames,
         only_selected=False,
-        visual_keying=True,
-        clear_constraints=True,
+        visual_keying=True,                                                                     # record it all
+        clear_constraints=True,                                                                 # needed for line 283
         use_current_action=True,
         bake_types={"POSE"},
     )

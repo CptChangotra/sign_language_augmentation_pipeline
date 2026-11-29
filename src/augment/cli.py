@@ -20,6 +20,7 @@ from src.augment.scene import (
     reset_scene,
     setup_background,
     setup_camera,
+    setup_floor,
     setup_light,
 )
 
@@ -150,7 +151,8 @@ def run_pipeline(args: argparse.Namespace) -> Path:
             arm, scene, sample, pose_data=pose_data, gesture_mode=args.mode
         )
 
-        # Step D: Configure camera, lighting, and world backdrop
+        # Step D: Configure camera, lighting, floor, and world backdrop
+        setup_floor(scene)
         setup_camera(scene, sample)
         setup_light(scene, sample)
         setup_background(scene, sample)
