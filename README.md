@@ -2,6 +2,22 @@
 
 A modular, reproducible synthetic data generation pipeline built on Blender 5.2 LTS for Sign Language Recognition (SLR) research.
 
+<table align="center">
+  <tr>
+    <th>View 1</th>
+    <th>View 2</th>
+  </tr>
+  <tr>
+    <td><img src="examples/readme1.gif" width="420" /></td>
+    <td><img src="examples/readme2.gif" width="420" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <em>Two viewing angles from the same augmentation.</em>
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## 0. Basics first

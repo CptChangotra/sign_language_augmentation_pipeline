@@ -22,3 +22,5 @@ env/
 # Pipeline output datasets & temporary test renders
 out/
 scratch/
+.agents/hooks.json
+.cursor/hooks.json

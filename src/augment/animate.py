@@ -245,7 +245,7 @@ def apply_ik_reach_animation(                                                   
     Demonstrates "inflection in miniature":
     1. Create empty object as IK target.
     2. Keyframe target moving on a reaching arc.
-    3. Add IK constraint to the terminal bone ('hand') with chain_count=3.
+    3. Add IK constraint to the forearm bone ('fore') with chain_count=1 (upper arm stays FK).
     4. Bake evaluated kinematic poses into bone keyframes via `bpy.ops.nla.bake`.
     5. Clear constraints and remove target empty: motion lives in bone keyframes.
 
